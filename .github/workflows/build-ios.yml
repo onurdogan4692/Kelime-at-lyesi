@@ -1,0 +1,40 @@
+name: Kelime Atolyesi iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: unzip -q Kelime_Atolyesi_iOS_Xcode.zip -d source
+
+      - name: Build iOS
+        run: |
+          xcodebuild -project source/Kelime_Atolyesi_iOS/KelimeAtolyesi.xcodeproj \
+            -target KelimeAtolyesi \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/build" build
+
+      - name: Create IPA
+        run: |
+          mkdir -p output/Payload
+          cp -R build/KelimeAtolyesi.app output/Payload/
+          cd output
+          zip -qry KelimeAtolyesi.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KelimeAtolyesi
+          path: output/KelimeAtolyesi.ipa
